@@ -15,8 +15,13 @@ jobs:
           node-version: '22'
       - name: Install pinned Playwright package
         run: npm install --no-save --package-lock=false playwright@1.55.0
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Resolve Chromium-compatible browser
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium
+          fi
       - name: Exercise fictional data without external requests or persistence
         run: |
           node <<'JS'
@@ -39,7 +44,7 @@ jobs:
             const origin = 'http://127.0.0.1:' + server.address().port;
             let browser;
             try {
-              browser = await chromium.launch();
+              browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
               const context = await browser.newContext({ serviceWorkers: 'block' });
               const external = [], errors = [], sockets = [];
               context.on('request', req => {
