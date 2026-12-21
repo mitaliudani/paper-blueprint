@@ -1,0 +1,101 @@
+name: Browser privacy regression
+on:
+  pull_request:
+  push:
+permissions:
+  contents: read
+jobs:
+  privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Exercise fictional data without external requests or persistence
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const http = require('node:http');
+          const fs = require('node:fs');
+          const { chromium } = require('playwright');
+          const files = new Set(['/index.html', '/audit.html', '/omr.html']);
+          const server = http.createServer((req, res) => {
+            const pathname = new URL(req.url, 'http://localhost').pathname;
+            if (!files.has(pathname)) {
+              res.writeHead(pathname === '/favicon.ico' ? 204 : 404).end();
+              return;
+            }
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(fs.readFileSync('.' + pathname));
+          });
+          (async () => {
+            await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+            const origin = 'http://127.0.0.1:' + server.address().port;
+            let browser;
+            try {
+              browser = await chromium.launch();
+              const context = await browser.newContext({ serviceWorkers: 'block' });
+              const external = [], errors = [], sockets = [];
+              context.on('request', req => {
+                if (/^https?:/.test(req.url()) && new URL(req.url()).origin !== origin) {
+                  external.push(req.url());
+                }
+              });
+              await context.route('**/*', route => {
+                const url = route.request().url();
+                return /^https?:/.test(url) && new URL(url).origin !== origin
+                  ? route.abort() : route.continue();
+              });
+              const page = await context.newPage();
+              page.on('pageerror', error => errors.push(error.message));
+              page.on('websocket', socket => sockets.push(socket.url()));
+              const noPersistence = async label => {
+                const state = await page.evaluate(async () => ({
+                  local: localStorage.length,
+                  session: sessionStorage.length,
+                  databases: (await indexedDB.databases()).length,
+                  caches: (await caches.keys()).length
+                }));
+                assert.deepEqual(state, {local:0, session:0, databases:0, caches:0}, label);
+                assert.deepEqual(await context.cookies(), [], label + ': cookies');
+                assert.deepEqual(external, [], label + ': external HTTP requests');
+                assert.deepEqual(sockets, [], label + ': WebSockets');
+                assert.deepEqual(errors, [], label + ': uncaught page errors');
+              };
+              await page.goto(origin + '/index.html');
+              const topic = page.locator('[data-field="Topic"]').first();
+              await topic.fill('PRIVACY_FIXTURE_TOPIC');
+              await page.locator('#target').fill('123');
+              await Promise.all([page.waitForEvent('download'), page.locator('#csv').click()]);
+              await noPersistence('planner after edit and export');
+              await page.reload();
+              assert.notEqual(await topic.inputValue(), 'PRIVACY_FIXTURE_TOPIC');
+              await noPersistence('planner after reload');
+              await page.goto(origin + '/audit.html');
+              await page.locator('#data').fill('1,A,B,B');
+              await page.locator('#run').click();
+              await Promise.all([page.waitForEvent('download'), page.locator('#export').click()]);
+              await noPersistence('audit after calculation and export');
+              await page.reload();
+              assert.notEqual(await page.locator('#data').inputValue(), '1,A,B,B');
+              await noPersistence('audit after reload');
+              await page.goto(origin + '/omr.html');
+              await page.getByRole('button', {name: 'Try fictional scan'}).click();
+              await page.getByRole('button', {name: 'Detect bubbles'}).click();
+              await noPersistence('OMR after fictional scan');
+              await page.reload();
+              await noPersistence('OMR after reload');
+              await context.close();
+              console.log('Planner, audit and fictional scan privacy checks passed.');
+            } finally {
+              if (browser) await browser.close();
+              server.close();
+            }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          JS
