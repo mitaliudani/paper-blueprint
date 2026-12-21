@@ -1,0 +1,110 @@
+name: ExamLens OMR browser regression
+
+on:
+  pull_request:
+    paths:
+      - omr.html
+      - .github/workflows/omr-regression.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned Chromium test tooling
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.55.0
+          npx --no-install playwright install --with-deps chromium
+      - name: Exercise the actual branch HTML with a fictional OMR sheet
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFile } from 'node:fs/promises';
+          import { resolve } from 'node:path';
+          import { pathToFileURL } from 'node:url';
+          import { chromium } from 'playwright';
+
+          const browser = await chromium.launch();
+          try {
+            const page = await browser.newPage({ acceptDownloads: true });
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.message));
+            const el = id => page.locator('#' + id);
+            const checkCleared = async label => {
+              assert.equal(await el('output').inputValue(), '', label);
+              assert.equal(await el('output').isVisible(), false, label);
+              assert.equal(await el('keyStatus').textContent(), '', label);
+              assert.equal(await el('audit').isEnabled(), false, label);
+              assert.equal(await el('export').isEnabled(), false, label);
+              console.log('PASS:', label);
+            };
+            const prepare = async () => {
+              await page.getByLabel('Reviewed answer 10', { exact: true }).selectOption('-');
+              await el('confirm').check();
+              await el('key').fill('ABCD'.repeat(5));
+              await el('audit').click();
+              assert.equal(await el('output').isVisible(), true);
+              const rows = (await el('output').inputValue()).split('\n');
+              assert.equal(rows.length, 20);
+              assert.equal(rows[0], '1,A,A,A');
+              assert.equal(rows[5], '6,B,B,-');
+              assert.equal(rows[9], '10,B,B,-');
+              assert.match(await el('keyStatus').textContent(), /Audit rows ready/);
+              console.log('PASS: 20 reviewed audit rows');
+            };
+            await page.goto(pathToFileURL(resolve('omr.html')).href);
+            await el('demo').click();
+            await el('scan').click();
+            assert.equal(await page.locator('#rows select').count(), 20);
+            assert.equal(await el('marked').textContent(), '18');
+            assert.equal(await el('blank').textContent(), '1');
+            assert.equal(await el('flagged').textContent(), '1');
+            assert.equal(await el('audit').isEnabled(), false);
+            assert.equal(await el('export').isEnabled(), false);
+            console.log('PASS: synthetic scan and mandatory review');
+            await prepare();
+            await el('key').fill('AB');
+            await el('audit').click();
+            assert.match(await el('keyStatus').textContent(), /exactly 20/);
+            assert.equal(await el('output').isVisible(), false);
+            console.log('PASS: invalid answer key rejected');
+            await prepare();
+            const downloadPromise = page.waitForEvent('download');
+            await el('export').click();
+            const download = await downloadPromise;
+            assert.equal(download.suggestedFilename(), 'examlens-reviewed-omr.csv');
+            const csv = (await readFile(await download.path(), 'utf8')).split(/\r?\n/);
+            assert.equal(csv.length, 21);
+            assert.equal(csv[0], 'question,response');
+            assert.equal(csv[6], '6,-');
+            assert.equal(csv[10], '10,-');
+            console.log('PASS: generated CSV download and content');
+            await el('confirm').uncheck();
+            await checkCleared('manual confirmation revoked');
+            await prepare();
+            await page.getByLabel('Reviewed answer 1', { exact: true }).selectOption('B');
+            await checkCleared('reviewed answer changed');
+            await el('scan').click();
+            await prepare();
+            await el('scan').click();
+            assert.equal(await el('confirm').isChecked(), false);
+            await checkCleared('rescan revokes confirmation');
+            await prepare();
+            await el('reset').click();
+            assert.equal(await page.locator('#rows select').count(), 0);
+            await checkCleared('full corner reset');
+            assert.deepEqual(errors, [], 'no browser script errors');
+          } finally {
+            await browser.close();
+          }
+          NODE
