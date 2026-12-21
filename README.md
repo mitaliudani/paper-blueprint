@@ -27,3 +27,8 @@ MIT license. Early-stage independent project; no school affiliation or endorseme
 Try the [online audit](https://mitaliudani.github.io/paper-blueprint/audit.html) or download [audit.html](audit.html) and open it locally. Enter each question as four comma-separated fields (number, provisional key, revised key, response), choose the marking rules and compare scores. X represents a withdrawn key and - represents an unanswered response. The sample is fictional; exported CSVs contain per-question score changes. This initial version accepts one correct option per key, not multiple-answer or partial-credit questions.
 
 For independent testing, please see the [contribution guide](CONTRIBUTING.md) and [feature discussion](https://github.com/mitaliudani/paper-blueprint/issues/1). Feedback from teachers, accessibility testers and Hindi translators is welcome.
+
+
+## OMR Studio (experimental)
+
+[Open the OMR scanner](https://mitaliudani.github.io/paper-blueprint/omr.html) or download `omr.html` for offline use. Print the included 20-question A–D sheet, photograph it, calibrate the four corner markers and review the detected bubbles. Ambiguous marks require manual review. Export reviewed responses as CSV or prepare compatible rows for ExamLens. No photograph is transmitted by this page. The scanner only supports its own template and has not been validated for official or high-stakes grading. Independent tests using fictional sheets and varied lighting are welcome.
