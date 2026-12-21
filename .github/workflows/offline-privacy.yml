@@ -84,7 +84,10 @@ jobs:
               await noPersistence('planner after reload');
               await page.goto(origin + '/audit.html');
               await page.locator('#data').fill('1,A,B,B');
+              await page.locator('#withdrawn').selectOption('all');
               await page.locator('#run').click();
+              assert.equal(await page.locator('#results').isVisible(), true, 'audit fixture must produce visible results before export');
+              assert.equal(await page.locator('#rows tr').count(), 1);
               await Promise.all([page.waitForEvent('download'), page.locator('#export').click()]);
               await noPersistence('audit after calculation and export');
               await page.reload();
