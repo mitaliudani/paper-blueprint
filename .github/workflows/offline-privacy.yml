@@ -13,10 +13,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned browser test runner
-        run: |
-          npm install --no-save --package-lock=false playwright@1.55.0
-          npx playwright install chromium
+      - name: Install pinned Playwright package
+        run: npm install --no-save --package-lock=false playwright@1.55.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
       - name: Exercise fictional data without external requests or persistence
         run: |
           node <<'JS'
