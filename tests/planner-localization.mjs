@@ -92,6 +92,15 @@ try {
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
   assert.equal(await page.locator('#add').innerText(),'Add question group');
   assert.deepEqual(await coverage(),originalCoverage);
+  // Valid large plan imports must recalculate once rather than once per row.
+  await page.evaluate(()=>{window.refreshCalls=0;const originalRefresh=refresh;window.refresh=function(){window.refreshCalls++;return originalRefresh();};});
+  const largeGroups=Array.from({length:120},(_,i)=>({topic:'Topic '+i,count:2,mark:3,level:'Recall'}));
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#plan-file').setInputFiles({name:'large.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,target:720,groups:largeGroups}))});
+  await page.getByText('Saved plan loaded.',{exact:true}).waitFor();
+  assert.equal(await page.locator('#rows tr').count(),120);
+  assert.deepEqual(await totals(),['720','240','0']);
+  assert.equal(await page.evaluate(()=>window.refreshCalls),1,'Bulk import should refresh once');
   assert.deepEqual(pageErrors,[],'No uncaught browser errors');
   assert.deepEqual(networkRequests,[],'No external runtime requests');
   await context.close();
