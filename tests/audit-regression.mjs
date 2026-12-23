@@ -57,6 +57,18 @@ try {
     await run();
     assert.deepEqual(await totals(), expected, rule + ' with blank and decimal marks');
   }
+  // Leading-dot decimals are valid number inputs and must retain exact cents.
+  await field('data').fill('1,A,A,B');
+  await field('correct').fill('1');
+  await field('penalty').fill('.25');
+  assert.equal(await field('penalty').inputValue(), '.25');
+  assert.equal(await field('penalty').evaluate(el=>el.checkValidity()), true);
+  await run();
+  assert.deepEqual(await totals(), ['-0.25','-0.25','0.00']);
+  await field('penalty').fill('.123');
+  await reject(/Marks must be from 0 to 100/);
+  await field('penalty').fill('0.17');
+
   for (const [input, error] of [
     ['1,A,A,A\n1,B,B,B', /duplicate question number/],
     ['0,A,A,A', /question number/],
