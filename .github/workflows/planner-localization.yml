@@ -1,0 +1,32 @@
+name: Planner bilingual browser regression
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'tests/planner-localization.mjs'
+      - '.github/workflows/planner-localization.yml'
+  push:
+    branches: [main, feature/hindi-planner]
+    paths:
+      - 'index.html'
+      - 'tests/planner-localization.mjs'
+      - '.github/workflows/planner-localization.yml'
+permissions:
+  contents: read
+jobs:
+  browser-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser test dependency
+        run: npm install --no-save --package-lock=false playwright@1.55.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run offline localization regression
+        run: node tests/planner-localization.mjs
