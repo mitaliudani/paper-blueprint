@@ -50,6 +50,13 @@ jobs:
             await page.locator('#file').setInputFiles({name:'broken.png',mimeType:'image/png',buffer:Buffer.from('not an image')});
             await page.getByText('Cannot open this image.',{exact:false}).waitFor();
             assert.equal(await page.locator('#scan').isEnabled(),false);
+            const transparent = await page.evaluate(()=>{const c=document.createElement('canvas');c.width=800;c.height=1000;const g=c.getContext('2d');g.fillStyle='#000';g.beginPath();g.arc(130,220,12,0,2*Math.PI);g.fill();return c.toDataURL('image/png').split(',')[1];});
+            await page.locator('#file').setInputFiles({name:'transparent.png',mimeType:'image/png',buffer:Buffer.from(transparent,'base64')});
+            await page.getByText('Tap the top-left black square center first',{exact:false}).waitFor();
+            for(const [i,p] of [[0,[45,45]],[1,[755,45]],[2,[755,955]],[3,[45,955]]])for(let j=0;j<2;j++){const f=page.locator('#p'+i+j);await f.fill(String(p[j]));await f.press('Tab');}
+            await page.locator('#scan').click();
+            assert.equal(await page.getByLabel('Reviewed answer 1',{exact:true}).inputValue(),'A');
+            assert.equal(await page.getByLabel('Reviewed answer 2',{exact:true}).inputValue(),'-');
             const delayed = await browser.newPage();
             delayed.on('pageerror',e=>errors.push(e.message));
             await delayed.addInitScript(()=>{
