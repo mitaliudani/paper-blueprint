@@ -1,0 +1,82 @@
+name: ExamLens keyboard and reflow
+on:
+  pull_request:
+    paths:
+      - audit.html
+      - .github/workflows/audit-accessibility.yml
+  push:
+    branches: [main, fix/audit-accessibility]
+    paths:
+      - audit.html
+      - .github/workflows/audit-accessibility.yml
+permissions:
+  contents: read
+jobs:
+  keyboard-reflow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - name: Test keyboard-only operation and narrow reflow
+        run: |
+          cat > audit-accessibility-check.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import { resolve } from 'node:path';
+          import { pathToFileURL } from 'node:url';
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true});
+          try {
+            for (const width of [320, 360, 768, 1280]) {
+              const context = await browser.newContext({viewport:{width,height:800},offline:true});
+              const page = await context.newPage();
+              await page.goto(pathToFileURL(resolve('audit.html')).href);
+              const focus = () => page.evaluate(() => document.activeElement.id || document.activeElement.textContent.trim());
+              const tab = async expected => { await page.keyboard.press('Tab'); assert.equal(await focus(),expected); };
+              await tab('← Paper Blueprint');
+              await tab('data');
+              await tab('sample');
+              await page.keyboard.press('Enter');
+              await tab('correct');
+              await tab('penalty');
+              await tab('withdrawn');
+              await tab('run');
+              await page.keyboard.press('Enter');
+              assert.match(await page.locator('#error').textContent(), /Choose the withdrawn-question rule/);
+              assert.equal(await page.locator('#error').getAttribute('role'), 'alert');
+              assert.equal(await page.locator('#results').isVisible(),false);
+              await page.keyboard.press('Shift+Tab');
+              assert.equal(await focus(),'withdrawn');
+              await page.keyboard.press('End');
+              assert.equal(await page.locator('#withdrawn').inputValue(),'attempted');
+              await tab('run');
+              await page.keyboard.press('Enter');
+              assert.equal(await focus(),'audit-results-heading');
+              assert.equal(await page.locator('#results').isVisible(),true);
+              assert.equal(await page.locator('#new').textContent(),'3.00');
+              await page.keyboard.press('Tab');
+              assert.equal(await page.locator('.scroll').evaluate(el=>el===document.activeElement),true);
+              assert.equal(await page.locator('.scroll').evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+              const scroll = await page.locator('.scroll').evaluate(el=>({client:el.clientWidth,total:el.scrollWidth}));
+              if (width === 320) assert.ok(scroll.total > scroll.client,'wide table should scroll locally');
+              if (scroll.total > scroll.client) {
+                await page.keyboard.press('ArrowRight');
+                await page.waitForFunction(()=>document.querySelector('.scroll').scrollLeft>0);
+              }
+              await tab('export');
+              await tab('Report feedback');
+              assert.equal(await page.locator('th[scope="col"]').count(),8);
+              const dimensions = await page.evaluate(()=>({viewport:innerWidth,body:document.documentElement.scrollWidth}));
+              assert.ok(dimensions.body<=dimensions.viewport,'document must not scroll horizontally: '+JSON.stringify(dimensions));
+              console.log('PASS keyboard and reflow at '+width+'px: '+JSON.stringify({dimensions,table:scroll}));
+              await context.close();
+            }
+          } finally { await browser.close(); }
+          JS
+          node audit-accessibility-check.mjs
