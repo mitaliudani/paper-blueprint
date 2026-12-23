@@ -2,15 +2,79 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paper Blueprint — assessment planner</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf1f5;color:#172b38;font:16px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:28px 16px 60px}header{background:#163d48;color:#fff;padding:28px;border-radius:16px}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(28px,5vw,43px)}h2{font-size:21px}header p{color:#d2e9e8;max-width:660px}section{background:white;border:1px solid #d8e1e6;border-radius:14px;padding:20px;margin-top:18px}label{display:block;font-weight:600}input,select,button{font:inherit;border:1px solid #b6c8d0;border-radius:6px;padding:8px 10px;color:inherit;background:white}input,select{width:100%;min-width:85px}button{cursor:pointer;font-weight:600}button:hover{background:#e1eeee}button.primary{background:#1e6869;color:white;border-color:#1e6869}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #da9732;outline-offset:2px}.toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px}.toolbar label{max-width:180px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.metric{background:#eef6f4;border-radius:10px;padding:14px}.metric strong{display:block;font-size:28px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px}th,td{text-align:left;padding:8px;border-bottom:1px solid #e0e8ec}th{font-size:14px}td:nth-child(2),td:nth-child(3){width:120px}.status{margin-top:12px;padding:10px;background:#f2f6f7;border-radius:6px}.bad{background:#fff0e7;color:#782d17}.barline{display:grid;grid-template-columns:minmax(100px,1fr) 2fr auto;gap:10px;align-items:center;margin:9px 0}.track{height:12px;background:#e6ecee;border-radius:10px;overflow:hidden}.bar{height:100%;background:#258482;border-radius:10px}small{color:#526570}.hint{color:#526570}@media print{body{background:#fff}main{padding:0}header{background:white;color:black;padding:0}header p{color:black}button{display:none}section{break-inside:avoid}table{min-width:0}input,select{border:0;padding:2px}td,th{padding:4px}.scroll{overflow:visible}}
-</style></head><body><main><header><h1>Paper Blueprint</h1><p>Plan an exam before writing its questions. Balance topics, marks and cognitive levels. No account or student information required.</p></header>
-<section><h2>Exam setup</h2><div class="toolbar"><label>Target total marks<input id="target" type="number" min="1" max="10000" step="1" value="50"></label><button id="sample">Load sample</button><button id="add" class="primary">Add question group</button><button id="csv">Export CSV</button><button id="print">Print</button></div><p class="hint">Each row represents a group of questions with the same topic, marks and cognitive level. Develop your own syllabus-specific targets.</p></section>
-<section><h2>Question groups</h2><div class="scroll"><table><thead><tr><th scope="col">Topic</th><th scope="col">Questions</th><th scope="col">Marks each</th><th scope="col">Cognitive level</th><th scope="col">Subtotal</th><th scope="col">Action</th></tr></thead><tbody id="rows"></tbody></table></div><p class="status" id="status" role="status" aria-live="polite"></p></section>
-<section><h2>Paper overview</h2><div class="cards"><div class="metric">Total marks<strong id="marks">—</strong></div><div class="metric">Questions<strong id="count">—</strong></div><div class="metric">Marks remaining<strong id="remaining">—</strong></div></div></section>
-<section><h2>Topic coverage</h2><div id="topics"></div></section><section><h2>Cognitive balance</h2><div id="levels"></div><small>These broad categories support planning; they do not certify exam quality, difficulty or curriculum compliance.</small></section><footer><p class="hint">All calculations run on this device. Download exports to keep a record; unsaved changes are lost when you close the page.</p></footer></main>
+header .language{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}header .language select{width:auto;color:#172b38;background:#fff}.barline>span{min-width:0;overflow-wrap:anywhere}@media(max-width:420px){header{padding:20px}section{padding:14px}.barline{grid-template-columns:minmax(70px,1fr) minmax(35px,1fr) auto}.toolbar label{max-width:100%}}@media print{header .language{display:none}}
+</style></head><body><main><header><label class="language"><span data-i18n>Language</span><select id="language"><option value="en" lang="en">English</option><option value="hi" lang="hi">हिन्दी</option></select></label><h1>Paper Blueprint</h1><p data-i18n>Plan an exam before writing its questions. Balance topics, marks and cognitive levels. No account or student information required.</p></header>
+<section><h2 data-i18n>Exam setup</h2><div class="toolbar"><label><span data-i18n>Target total marks</span><input id="target" type="number" min="1" max="10000" step="1" value="50"></label><button id="sample" data-i18n>Load sample</button><button id="add" class="primary" data-i18n>Add question group</button><button id="csv" data-i18n>Export CSV</button><button id="print" data-i18n>Print</button></div><p class="hint" data-i18n>Each row represents a group of questions with the same topic, marks and cognitive level. Develop your own syllabus-specific targets.</p></section>
+<section><h2 data-i18n>Question groups</h2><div class="scroll"><table><thead><tr><th scope="col" data-i18n>Topic</th><th scope="col" data-i18n>Questions</th><th scope="col" data-i18n>Marks each</th><th scope="col" data-i18n>Cognitive level</th><th scope="col" data-i18n>Subtotal</th><th scope="col" data-i18n>Action</th></tr></thead><tbody id="rows"></tbody></table></div><p class="status" id="status" role="status" aria-live="polite"></p></section>
+<section><h2 data-i18n>Paper overview</h2><div class="cards"><div class="metric"><span data-i18n>Total marks</span><strong id="marks">—</strong></div><div class="metric"><span data-i18n>Questions</span><strong id="count">—</strong></div><div class="metric"><span data-i18n>Marks remaining</span><strong id="remaining">—</strong></div></div></section>
+<section><h2 data-i18n>Topic coverage</h2><div id="topics"></div></section><section><h2 data-i18n>Cognitive balance</h2><div id="levels"></div><small data-i18n>These broad categories support planning; they do not certify exam quality, difficulty or curriculum compliance.</small></section><footer><p class="hint" data-i18n>All calculations run on this device. Download exports to keep a record; unsaved changes are lost when you close the page.</p></footer></main>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const levels = ['Recall','Understand','Apply','Analyze','Evaluate','Create'];
+// Keep calculation keys, user-entered topics and CSV values language-independent.
+const hindi = Object.freeze({
+  "Paper Blueprint — assessment planner": "Paper Blueprint — प्रश्नपत्र नियोजक",
+  "Language": "भाषा",
+  "Plan an exam before writing its questions. Balance topics, marks and cognitive levels. No account or student information required.": "प्रश्न लिखने से पहले परीक्षा की योजना बनाएँ। विषयों, अंकों और संज्ञानात्मक स्तरों में संतुलन रखें। किसी खाते या विद्यार्थी की जानकारी की आवश्यकता नहीं है।",
+  "Exam setup": "परीक्षा की तैयारी",
+  "Target total marks": "लक्षित कुल अंक",
+  "Load sample": "उदाहरण लोड करें",
+  "Add question group": "प्रश्न समूह जोड़ें",
+  "Export CSV": "CSV निर्यात करें",
+  "Print": "प्रिंट करें",
+  "Each row represents a group of questions with the same topic, marks and cognitive level. Develop your own syllabus-specific targets.": "हर पंक्ति समान विषय, अंक और संज्ञानात्मक स्तर वाले प्रश्नों का समूह है। अपने पाठ्यक्रम के अनुसार लक्ष्य तय करें।",
+  "Question groups": "प्रश्न समूह",
+  "Topic": "विषय",
+  "Questions": "प्रश्नों की संख्या",
+  "Marks each": "प्रति प्रश्न अंक",
+  "Cognitive level": "संज्ञानात्मक स्तर",
+  "Subtotal": "उप-योग",
+  "Action": "कार्रवाई",
+  "Paper overview": "प्रश्नपत्र का सार",
+  "Total marks": "कुल अंक",
+  "Marks remaining": "शेष अंक",
+  "Topic coverage": "विषय कवरेज",
+  "Cognitive balance": "संज्ञानात्मक संतुलन",
+  "These broad categories support planning; they do not certify exam quality, difficulty or curriculum compliance.": "ये व्यापक श्रेणियाँ योजना बनाने में मदद करती हैं; ये परीक्षा की गुणवत्ता, कठिनाई या पाठ्यक्रम के अनुपालन को प्रमाणित नहीं करतीं।",
+  "All calculations run on this device. Download exports to keep a record; unsaved changes are lost when you close the page.": "सभी गणनाएँ इसी डिवाइस पर होती हैं। रिकॉर्ड रखने के लिए निर्यात डाउनलोड करें; पृष्ठ बंद करने पर बिना सहेजे गए बदलाव मिट जाएँगे।",
+  "Recall": "स्मरण",
+  "Understand": "समझ",
+  "Apply": "अनुप्रयोग",
+  "Analyze": "विश्लेषण",
+  "Evaluate": "मूल्यांकन",
+  "Create": "सृजन",
+  "Remove": "हटाएँ",
+  "Remove question group {id}": "प्रश्न समूह {id} हटाएँ",
+  "Cognitive level for group {id}": "समूह {id}: संज्ञानात्मक स्तर",
+  "{field} for question group {id}": "प्रश्न समूह {id}: {field}",
+  "Enter a whole-number target between 1 and 10,000.": "1 से 10,000 के बीच पूर्णांक लक्ष्य दर्ज करें।",
+  "Complete every row using a topic and positive whole-number question and mark values.": "हर पंक्ति में विषय, प्रश्नों की धनात्मक पूर्णांक संख्या और धनात्मक पूर्णांक अंक भरें।",
+  "Add question groups to see coverage.": "कवरेज देखने के लिए प्रश्न समूह जोड़ें।",
+  "Fix invalid entries first.": "पहले अमान्य प्रविष्टियाँ ठीक करें।",
+  "Add at least one question group.": "कम से कम एक प्रश्न समूह जोड़ें।",
+  "Target marks matched. Review topic and cognitive balance.": "लक्षित अंक पूरे हो गए। विषय और संज्ञानात्मक संतुलन की समीक्षा करें।",
+  "Paper is short by {n} marks.": "प्रश्नपत्र में {n} अंक कम हैं।",
+  "Paper exceeds target by {n} marks.": "प्रश्नपत्र लक्ष्य से {n} अंक अधिक है।",
+  "Replace the current question groups with the illustrative sample?": "क्या वर्तमान प्रश्न समूहों को उदाहरण से बदलना है?"
+});
+let language='en';
+const t = text => language==='hi' ? (hindi[text] ?? text) : text;
+const staticCopy=[...document.querySelectorAll('[data-i18n]')].map(element=>[element,element.textContent]);
+function groupLabel(field,id){const pattern=field==='Remove'?'Remove question group {id}':field==='Cognitive level'?'Cognitive level for group {id}':'{field} for question group {id}';return t(pattern).replace('{field}',t(field)).replace('{id}',id);}
+function localizeRow(tr){
+ const id=tr.dataset.groupId;
+ for(const el of tr.querySelectorAll('[data-field]'))el.setAttribute('aria-label',groupLabel(el.dataset.field==='Level'?'Cognitive level':el.dataset.field,id));
+ for(const option of tr.querySelectorAll('select option'))option.textContent=t(option.value);
+ const remove=tr.querySelector('[data-remove]');remove.textContent=t('Remove');remove.setAttribute('aria-label',groupLabel('Remove',id));
+}
+function setLanguage(value){
+ language=value==='hi'?'hi':'en';document.documentElement.lang=language;document.title=t('Paper Blueprint — assessment planner');
+ for(const [element,english] of staticCopy)element.textContent=t(english);
+ for(const tr of $('rows').rows)localizeRow(tr);
+ refresh();
+}
+$('language').addEventListener('change',event=>setLanguage(event.target.value));
 let nextId=1;
 function integer(value,min,max){const s=String(value).trim();return s!=='' && /^\d+$/.test(s) && Number(s)>=min && Number(s)<=max ? Number(s):null;}
 function summarize(data,target){
@@ -23,21 +87,21 @@ function summarize(data,target){
  return {marks,count,remaining:Number(target)-marks,topics,groups};
 }
 function addRow(data={topic:'',count:1,mark:1,level:'Recall'}){
- const tr=document.createElement('tr');const id=nextId++;
+ const tr=document.createElement('tr');const id=nextId++;tr.dataset.groupId=id;
  function cell(el){const td=document.createElement('td');td.append(el);tr.append(td);return el;}
  function field(name,type,value){const el=document.createElement('input');el.type=type;el.value=value;el.setAttribute('aria-label',name+' for question group '+id);el.dataset.field=name;if(type==='number'){el.min=1;el.max=1000;el.step=1;}cell(el);return el;}
  field('Topic','text',data.topic);field('Questions','number',data.count);field('Marks each','number',data.mark);
- const select=document.createElement('select');select.dataset.field='Level';select.setAttribute('aria-label','Cognitive level for group '+id);for(const l of levels){let o=document.createElement('option');o.textContent=l;select.append(o);}select.value=data.level;cell(select);
+ const select=document.createElement('select');select.dataset.field='Level';select.setAttribute('aria-label','Cognitive level for group '+id);for(const l of levels){let o=document.createElement('option');o.value=l;o.textContent=l;select.append(o);}select.value=data.level;cell(select);
  const subtotal=document.createElement('span');subtotal.className='subtotal';cell(subtotal);
- const remove=document.createElement('button');remove.textContent='Remove';remove.setAttribute('aria-label','Remove question group '+id);remove.addEventListener('click',()=>{tr.remove();refresh();});cell(remove);
- tr.addEventListener('input',refresh);$('rows').append(tr);refresh();
+ const remove=document.createElement('button');remove.dataset.remove='';remove.textContent='Remove';remove.setAttribute('aria-label','Remove question group '+id);remove.addEventListener('click',()=>{tr.remove();refresh();});cell(remove);
+ localizeRow(tr);tr.addEventListener('input',refresh);$('rows').append(tr);refresh();
 }
 function dataRows(){return [...$('rows').rows].map(tr=>{const v=name=>tr.querySelector('[data-field="'+name+'"]').value;return {topic:v('Topic'),count:v('Questions'),mark:v('Marks each'),level:v('Level')};});}
-function drawBars(target,values,total){target.replaceChildren();if(!values.size){target.textContent='Add question groups to see coverage.';return;}
- for(const [name,value] of values){const row=document.createElement('div');row.className='barline';const label=document.createElement('span');label.textContent=name;const track=document.createElement('div');track.className='track';const bar=document.createElement('div');bar.className='bar';const percent=total?value/total*100:0;bar.style.width=percent+'%';track.append(bar);const text=document.createElement('span');text.textContent=value+' · '+percent.toFixed(1)+'%';row.append(label,track,text);target.append(row);}}
-function refresh(){const data=dataRows();[...$('rows').rows].forEach((tr,i)=>{let n=integer(data[i].count,1,1000),m=integer(data[i].mark,1,1000);tr.querySelector('.subtotal').textContent=n===null||m===null?'—':n*m;});const s=summarize(data,$('target').value);if(s.error){for(const id of ['marks','count','remaining'])$(id).textContent='—';$('status').textContent=s.error;$('status').className='status bad';$('topics').textContent='Fix invalid entries first.';$('levels').textContent='Fix invalid entries first.';$('csv').disabled=true;return;}for(const k of ['marks','count','remaining'])$(k).textContent=s[k];$('status').className='status'+(s.remaining===0?'':' bad');$('status').textContent=!data.length?'Add at least one question group.':s.remaining===0?'Target marks matched. Review topic and cognitive balance.':s.remaining>0?'Paper is short by '+s.remaining+' marks.':'Paper exceeds target by '+(-s.remaining)+' marks.';drawBars($('topics'),s.topics,s.marks);drawBars($('levels'),s.groups,s.marks);$('csv').disabled=!data.length;}
+function drawBars(target,values,total,translateLabels=false){target.replaceChildren();if(!values.size){target.textContent=t('Add question groups to see coverage.');return;}
+ for(const [name,value] of values){const row=document.createElement('div');row.className='barline';const label=document.createElement('span');label.textContent=translateLabels?t(name):name;const track=document.createElement('div');track.className='track';const bar=document.createElement('div');bar.className='bar';const percent=total?value/total*100:0;bar.style.width=percent+'%';track.append(bar);const text=document.createElement('span');text.textContent=value+' · '+percent.toFixed(1)+'%';row.append(label,track,text);target.append(row);}}
+function refresh(){const data=dataRows();[...$('rows').rows].forEach((tr,i)=>{let n=integer(data[i].count,1,1000),m=integer(data[i].mark,1,1000);tr.querySelector('.subtotal').textContent=n===null||m===null?'—':n*m;});const s=summarize(data,$('target').value);if(s.error){for(const id of ['marks','count','remaining'])$(id).textContent='—';$('status').textContent=t(s.error);$('status').className='status bad';$('topics').textContent=t('Fix invalid entries first.');$('levels').textContent=t('Fix invalid entries first.');$('csv').disabled=true;return;}for(const k of ['marks','count','remaining'])$(k).textContent=s[k];$('status').className='status'+(s.remaining===0?'':' bad');$('status').textContent=!data.length?t('Add at least one question group.'):s.remaining===0?t('Target marks matched. Review topic and cognitive balance.'):s.remaining>0?t('Paper is short by {n} marks.').replace('{n}',s.remaining):t('Paper exceeds target by {n} marks.').replace('{n}',-s.remaining);drawBars($('topics'),s.topics,s.marks);drawBars($('levels'),s.groups,s.marks,true);$('csv').disabled=!data.length;}
 const sample=[{topic:'Foundations',count:5,mark:2,level:'Recall'},{topic:'Core concepts',count:4,mark:5,level:'Understand'},{topic:'Applications',count:2,mark:10,level:'Apply'}];
-$('sample').onclick=()=>{if($('rows').rows.length&&!confirm('Replace the current question groups with the illustrative sample?'))return;$('rows').replaceChildren();$('target').value=50;sample.forEach(addRow);};$('add').onclick=()=>addRow();$('target').addEventListener('input',refresh);$('print').onclick=()=>window.print();
+$('sample').onclick=()=>{if($('rows').rows.length&&!confirm(t('Replace the current question groups with the illustrative sample?')))return;$('rows').replaceChildren();$('target').value=50;sample.forEach(addRow);};$('add').onclick=()=>addRow();$('target').addEventListener('input',refresh);$('print').onclick=()=>window.print();
 function csvField(value){let s=String(value);if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}
 $('csv').onclick=()=>{const data=dataRows(),s=summarize(data,$('target').value);if(s.error||!data.length)return;const records=[['Topic','Questions','Marks each','Cognitive level','Subtotal'],...data.map(x=>[x.topic,x.count,x.mark,x.level,Number(x.count)*Number(x.mark)]),['TOTAL',s.count,'','',s.marks],['TARGET','','','',Number($('target').value)]];const url=URL.createObjectURL(new Blob(['\uFEFF'+records.map(r=>r.map(csvField).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='paper-blueprint.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 // Lightweight deterministic self-checks, independent of the interface.
