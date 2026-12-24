@@ -4,12 +4,14 @@ on:
     paths:
       - 'index.html'
       - 'tests/planner-localization.mjs'
+      - 'tests/planner-import-order.mjs'
       - '.github/workflows/planner-localization.yml'
   push:
     branches: [main, feature/hindi-planner]
     paths:
       - 'index.html'
       - 'tests/planner-localization.mjs'
+      - 'tests/planner-import-order.mjs'
       - '.github/workflows/planner-localization.yml'
 permissions:
   contents: read
@@ -30,3 +32,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run offline localization regression
         run: node tests/planner-localization.mjs
+      - name: Run saved-plan import ordering regression
+        run: node tests/planner-import-order.mjs
