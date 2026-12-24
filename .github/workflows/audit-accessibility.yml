@@ -40,6 +40,7 @@ jobs:
               const focus = () => page.evaluate(() => document.activeElement.id || document.activeElement.textContent.trim());
               const tab = async expected => { await page.keyboard.press('Tab'); assert.equal(await focus(),expected); };
               await tab('← Paper Blueprint');
+              await tab('language');
               await tab('data');
               await tab('sample');
               await page.keyboard.press('Enter');
